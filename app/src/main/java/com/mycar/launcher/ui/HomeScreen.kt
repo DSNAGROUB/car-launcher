@@ -77,6 +77,7 @@ fun HomeScreen(
     val tripKm by DriveData.tripKm.collectAsState()
     val tripSeconds by DriveData.tripSeconds.collectAsState()
     val location by DriveData.location.collectAsState()
+    val gpsStatus by DriveData.gpsStatus.collectAsState()
     val nowPlaying by media.state.collectAsState()
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -196,7 +197,7 @@ fun HomeScreen(
 
                     // center: speed
                     DriveCard(
-                        speed, tripKm, tripSeconds, accent, mode,
+                        speed, tripKm, tripSeconds, gpsStatus, accent, mode,
                         onMode = { mode = it },
                         modifier = Modifier.weight(0.43f).fillMaxHeight()
                     )

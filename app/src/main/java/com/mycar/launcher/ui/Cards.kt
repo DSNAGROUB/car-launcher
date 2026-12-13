@@ -170,6 +170,7 @@ fun DriveCard(
     speed: Float,
     tripKm: Float,
     tripSeconds: Long,
+    gpsStatus: String,
     accent: Color,
     mode: String,
     onMode: (String) -> Unit,
@@ -180,7 +181,11 @@ fun DriveCard(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Speedometer(speed, accent, Modifier.fillMaxWidth().weight(1f))
-        Spacer(Modifier.height(10.dp))
+        Text(
+            gpsStatus, fontSize = 12.sp,
+            color = if (gpsStatus == "GPS: متصل") C.Muted else accent
+        )
+        Spacer(Modifier.height(8.dp))
         val avg = if (tripSeconds > 0) tripKm / (tripSeconds / 3600f) else 0f
         val h = tripSeconds / 3600
         val m = (tripSeconds % 3600) / 60

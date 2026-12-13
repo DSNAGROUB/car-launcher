@@ -66,7 +66,7 @@ class YouTubePlayer(context: Context) {
         private set
 
     /** Version of the screen's built-in browser engine, e.g. "70.0.3538.110". */
-    val engineVersion: String? = engineVersion(context)
+    val engineVersion: String? = detectEngineVersion(context)
     private val engineMajor: Int = engineVersion?.substringBefore('.')?.toIntOrNull() ?: 0
 
     /** The YouTube site needs a reasonably recent engine; very old ones show a blank page. */
@@ -147,7 +147,7 @@ class YouTubePlayer(context: Context) {
         const val HOME = "https://m.youtube.com"
         private const val MIN_ENGINE = 90
 
-        fun engineVersion(context: Context): String? {
+        fun detectEngineVersion(context: Context): String? {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WebView.getCurrentWebViewPackage()?.versionName?.let { return it }
             }
