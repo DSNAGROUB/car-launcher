@@ -42,9 +42,15 @@ import com.mycar.launcher.data.PrayerTimes
 import com.mycar.launcher.data.Prefs
 import com.mycar.launcher.data.Weather
 import com.mycar.launcher.data.fetchWeather
+import com.mycar.launcher.data.MUSIC_SOURCES
+import com.mycar.launcher.data.MusicSource
+import com.mycar.launcher.data.findSourceApp
 import com.mycar.launcher.data.launchApp
+import com.mycar.launcher.data.saveSourceApp
 import com.mycar.launcher.data.openIntent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 // Riyadh, used until the GPS gives a position
@@ -97,6 +103,18 @@ fun HomeScreen(
 
     var mode by remember { mutableStateOf("عادي") }
     var showDrawer by remember { mutableStateOf(false) }
+    var choosingSource by remember { mutableStateOf<MusicSource?>(null) }
+    var sourceApps by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
+    var sourcesVersion by remember { mutableStateOf(0) }
+    LaunchedEffect(sourcesVersion) {
+        sourceApps = withContext(Dispatchers.Default) {
+            MUSIC_SOURCES.associate { it.id to findSourceApp(context, it) }
+        }
+    }
+    val openSource: (MusicSource) -> Unit = { source ->
+        val pkg = sourceApps[source.id]
+        if (pkg != null) launchApp(context, pkg) else choosingSource = source
+    }
     var showSettings by remember { mutableStateOf(false) }
     var ytExpanded by remember { mutableStateOf(false) }
 
@@ -107,7 +125,8 @@ fun HomeScreen(
 
     val openYouTubeApp = { launchApp(context, "com.google.android.youtube") }
 
-    BackHandler(enabled = showDrawer || showSettings || ytExpanded) {
+    BackHandler(enabled = showDrawer || showSettings || ytExpanded || choosingSource != null) {
+        choosingSource = null
         showDrawer = false
         showSettings = false
         ytExpanded = false
@@ -150,6 +169,14 @@ fun HomeScreen(
                             onExpand = { ytExpanded = true },
                             onOpenApp = openYouTubeApp,
                             modifier = Modifier.fillMaxWidth().weight(1f)
+                        )
+                        SourceChips(
+                            sourceApps = sourceApps,
+                            playingPackage = nowPlaying?.let { media.sourcePackage() },
+                            accent = accent,
+                            onOpen = openSource,
+                            onChoose = { choosingSource = it },
+                            modifier = Modifier.fillMaxWidth()
                         )
                         MusicCard(
                             np = nowPlaying,
@@ -196,6 +223,18 @@ fun HomeScreen(
             }
             if (showDrawer) {
                 AppDrawer { showDrawer = false }
+            }
+            choosingSource?.let { source ->
+                AppDrawer(
+                    title = "اختر تطبيق ${source.label}",
+                    subtitle = "التطبيق اللي يفتح لما تضغط زر ${source.label}. تقدر تغيّره بضغطة طويلة على الزر",
+                    onPick = { pkg ->
+                        saveSourceApp(context, source.id, pkg)
+                        sourcesVersion++
+                        launchApp(context, pkg)
+                    },
+                    onClose = { choosingSource = null }
+                )
             }
             if (showSettings) {
                 SettingsSheet(

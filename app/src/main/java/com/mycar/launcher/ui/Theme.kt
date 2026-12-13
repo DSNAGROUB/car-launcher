@@ -32,3 +32,15 @@ fun Modifier.glass(radius: Dp = 22.dp, tint: Color = C.Glass): Modifier {
         .background(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color(0x03FFFFFF))), shape)
         .border(1.dp, C.Stroke, shape)
 }
+
+/**
+ * Same look as [glass] but without clipping the content. Used around the YouTube WebView:
+ * on some head-unit GPUs a WebView inside a clipped layer renders black.
+ */
+fun Modifier.glassNoClip(radius: Dp = 22.dp, tint: Color = C.Glass): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this
+        .background(tint, shape)
+        .background(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color(0x03FFFFFF))), shape)
+        .border(1.dp, C.Stroke, shape)
+}

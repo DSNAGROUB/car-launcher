@@ -2,6 +2,8 @@ package com.mycar.launcher.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.graphics.Bitmap
 import android.os.Build
 import android.view.ViewGroup
@@ -60,6 +62,15 @@ class YouTubePlayer(context: Context) {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+    var progress by mutableStateOf(0)
+        private set
+
+    /** Version of the screen's built-in browser engine, e.g. "70.0.3538.110". */
+    val engineVersion: String? = engineVersion(context)
+    private val engineMajor: Int = engineVersion?.substringBefore('.')?.toIntOrNull() ?: 0
+
+    /** The YouTube site needs a reasonably recent engine; very old ones show a blank page. */
+    val engineTooOld: Boolean get() = engineMajor in 1 until MIN_ENGINE
 
     /** null when the screen has no working Android System WebView. */
     val webView: WebView? = try {
@@ -124,12 +135,30 @@ class YouTubePlayer(context: Context) {
                 return true
             }
         }
-        webChromeClient = WebChromeClient()
+        webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                progress = newProgress
+            }
+        }
         loadUrl(HOME)
     }
 
     companion object {
         const val HOME = "https://m.youtube.com"
+        private const val MIN_ENGINE = 90
+
+        fun engineVersion(context: Context): String? {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WebView.getCurrentWebViewPackage()?.versionName?.let { return it }
+            }
+            for (p in listOf("com.google.android.webview", "com.android.webview", "com.android.chrome")) {
+                try {
+                    return context.packageManager.getPackageInfo(p, 0).versionName
+                } catch (_: Exception) {
+                }
+            }
+            return null
+        }
     }
 }
 
@@ -164,7 +193,12 @@ private fun PlayerArea(player: YouTubePlayer, accent: Color, audioOnly: Boolean,
         val web = player.webView
         if (web != null && showWeb) WebHost(web, Modifier.fillMaxSize())
 
-        val error = player.error
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val error = player.error ?: if (player.engineTooOld) {
+            "متصفح النظام في الشاشة قديم (نسخة ${player.engineVersion}) ويوتيوب ما يشتغل عليه.\nحدّث \"Android System WebView\" من المتجر"
+        } else {
+            null
+        }
         if (error != null) {
             Column(
                 Modifier.fillMaxSize().background(Color(0xF2101318)).padding(12.dp),
@@ -174,7 +208,19 @@ private fun PlayerArea(player: YouTubePlayer, accent: Color, audioOnly: Boolean,
                 Text(error, fontSize = 13.sp, color = C.Sub, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (web != null) SmallButton("إعادة المحاولة", accent, C.Ink) { player.reload() }
+                    if (player.engineTooOld) {
+                        SmallButton("تحديث من المتجر", accent, C.Ink) {
+                            try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                    } else if (web != null) {
+                        SmallButton("إعادة المحاولة", accent, C.Ink) { player.reload() }
+                    }
                     SmallButton("افتح تطبيق يوتيوب", Color(0x1FFFFFFF), C.Text, onOpenApp)
                 }
             }
@@ -184,7 +230,10 @@ private fun PlayerArea(player: YouTubePlayer, accent: Color, audioOnly: Boolean,
                     .clip(RoundedCornerShape(50)).background(Color(0xCC000000))
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
-                Text("جاري تحميل يوتيوب…", fontSize = 12.sp, color = C.Sub)
+                Text(
+                    "جاري تحميل يوتيوب… ${player.progress}%  ·  WebView ${player.engineVersion?.substringBefore('.') ?: "?"}",
+                    fontSize = 12.sp, color = C.Sub
+                )
             }
         }
         if (audioOnly) AudioOnlyOverlay(accent)
@@ -211,7 +260,7 @@ fun YouTubeCard(
     onOpenApp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.glass().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.glassNoClip().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -225,8 +274,7 @@ fun YouTubeCard(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color.Black)
+                .background(Color.Black, RoundedCornerShape(14.dp))
         ) {
             PlayerArea(player, accent, audioOnly, showWeb = !expanded, onOpenApp = onOpenApp)
         }

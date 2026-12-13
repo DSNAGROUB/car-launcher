@@ -57,7 +57,12 @@ private fun Modifier.consumeTaps(): Modifier =
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
 
 @Composable
-fun AppDrawer(onClose: () -> Unit) {
+fun AppDrawer(
+    title: String = "كل التطبيقات",
+    subtitle: String? = null,
+    onPick: ((String) -> Unit)? = null,
+    onClose: () -> Unit
+) {
     val context = LocalContext.current
     val apps by produceState(initialValue = emptyList<AppEntry>()) {
         value = withContext(Dispatchers.Default) { loadApps(context) }
@@ -70,7 +75,10 @@ fun AppDrawer(onClose: () -> Unit) {
             .padding(24.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("كل التطبيقات", fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                if (subtitle != null) Text(subtitle, fontSize = 14.sp, color = C.Muted)
+            }
             RoundButton(Icons.Rounded.Close, "إغلاق", 48.dp, Color(0x1AFFFFFF), Color.White, onClose)
         }
         Spacer(Modifier.height(16.dp))
@@ -80,7 +88,7 @@ fun AppDrawer(onClose: () -> Unit) {
                     Modifier
                         .clip(RoundedCornerShape(18.dp))
                         .clickable {
-                            launchApp(context, app.pkg)
+                            if (onPick != null) onPick(app.pkg) else launchApp(context, app.pkg)
                             onClose()
                         }
                         .padding(10.dp),
