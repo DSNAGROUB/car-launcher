@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,8 +22,20 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk car-launcher.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: car-launcher-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: car-launcher.apk
+
+      # Direct download link, no GitHub login needed:
+      # https://github.com/<owner>/<repo>/releases/latest/download/car-launcher.apk
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: آخر نسخة
+          make_latest: true
+          files: car-launcher.apk
