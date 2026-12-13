@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mycar.launcher.data.MUSIC_SOURCES
 import com.mycar.launcher.data.MusicSource
+import com.mycar.launcher.data.targetPackage
 
 /**
  * Bluetooth / USB / Spotify / Radio. Tap opens that source's app; long-press picks another app.
@@ -50,7 +51,7 @@ fun SourceChips(
     ) {
         MUSIC_SOURCES.forEach { source ->
             val pkg = sourceApps[source.id]
-            val active = pkg != null && pkg == playingPackage
+            val active = pkg != null && targetPackage(pkg) == playingPackage
             val icon = when (source.id) {
                 "bt" -> Icons.Rounded.Bluetooth
                 "usb" -> Icons.Rounded.Usb
