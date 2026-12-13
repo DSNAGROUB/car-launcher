@@ -137,7 +137,7 @@ class YouTubePlayer(context: Context) {
         }
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress = newProgress
+                this@YouTubePlayer.progress = newProgress
             }
         }
         loadUrl(HOME)
