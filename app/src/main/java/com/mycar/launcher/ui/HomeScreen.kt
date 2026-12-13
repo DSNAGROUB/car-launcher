@@ -59,7 +59,11 @@ fun HomeScreen(
     webView: WebView,
     hasLocation: Boolean,
     hasMediaAccess: Boolean,
-    onRequestLocation: () -> Unit
+    isDefaultHome: Boolean,
+    canAutoOpen: Boolean,
+    onRequestLocation: () -> Unit,
+    onSetDefaultHome: () -> Unit,
+    onAllowAutoOpen: () -> Unit
 ) {
     val context = LocalContext.current
     val accent = Color(prefs.accent)
@@ -192,9 +196,12 @@ fun HomeScreen(
                     prefs = prefs,
                     hasLocation = hasLocation,
                     hasMediaAccess = hasMediaAccess,
+                    isDefaultHome = isDefaultHome,
+                    canAutoOpen = canAutoOpen,
                     onRequestLocation = onRequestLocation,
                     onMediaAccess = openMediaSettings,
-                    onSetDefaultHome = { openIntent(context, Intent(Settings.ACTION_HOME_SETTINGS)) },
+                    onSetDefaultHome = onSetDefaultHome,
+                    onAllowAutoOpen = onAllowAutoOpen,
                     onClose = { showSettings = false }
                 )
             }

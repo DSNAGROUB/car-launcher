@@ -1,6 +1,11 @@
 package com.mycar.launcher
 
 import android.Manifest
+import android.app.role.RoleManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -19,6 +24,7 @@ import com.mycar.launcher.data.LocationTracker
 import com.mycar.launcher.data.MediaHub
 import com.mycar.launcher.data.Prefs
 import com.mycar.launcher.data.createYouTubeWebView
+import com.mycar.launcher.data.openIntent
 import com.mycar.launcher.ui.HomeScreen
 
 class MainActivity : ComponentActivity() {
@@ -29,12 +35,49 @@ class MainActivity : ComponentActivity() {
 
     private var hasLocation by mutableStateOf(false)
     private var hasMediaAccess by mutableStateOf(false)
+    private var isDefaultHome by mutableStateOf(false)
+    private var canAutoOpen by mutableStateOf(false)
+
+    private val roleRequest =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            isDefaultHome = AutoStart.isDefaultHome(this)
+        }
 
     private val locationPermission =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             hasLocation = tracker.hasPermission()
             if (hasLocation) tracker.start()
+            askToBeHomeOnce()
         }
+
+    /** Opens Android's "choose home app" so the launcher shows on every start. */
+    private fun requestDefaultHome() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val rm = getSystemService(RoleManager::class.java)
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                try {
+                    roleRequest.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                    return
+                } catch (_: Exception) {
+                }
+            }
+        }
+        openIntent(this, Intent(Settings.ACTION_HOME_SETTINGS))
+    }
+
+    private fun askToBeHomeOnce() {
+        if (AutoStart.isDefaultHome(this)) return
+        val sp = getSharedPreferences("launcher", MODE_PRIVATE)
+        if (sp.getBoolean("asked_home", false)) return
+        sp.edit().putBoolean("asked_home", true).apply()
+        requestDefaultHome()
+    }
+
+    private fun allowAutoOpen() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            openIntent(this, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+    }
 
     private fun requestLocation() {
         locationPermission.launch(
@@ -53,7 +96,7 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
 
         hasLocation = tracker.hasPermission()
-        if (!hasLocation) requestLocation()
+        if (!hasLocation) requestLocation() else askToBeHomeOnce()
 
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(prefs.accent))) {
@@ -63,7 +106,11 @@ class MainActivity : ComponentActivity() {
                     webView = webView,
                     hasLocation = hasLocation,
                     hasMediaAccess = hasMediaAccess,
-                    onRequestLocation = { requestLocation() }
+                    isDefaultHome = isDefaultHome,
+                    canAutoOpen = canAutoOpen,
+                    onRequestLocation = { requestLocation() },
+                    onSetDefaultHome = { requestDefaultHome() },
+                    onAllowAutoOpen = { allowAutoOpen() }
                 )
             }
         }
@@ -75,6 +122,8 @@ class MainActivity : ComponentActivity() {
         hasLocation = tracker.hasPermission()
         if (hasLocation) tracker.start()
         hasMediaAccess = media.hasAccess()
+        isDefaultHome = AutoStart.isDefaultHome(this)
+        canAutoOpen = AutoStart.canOpenFromBackground(this)
         media.start()
     }
 

@@ -114,9 +114,12 @@ fun SettingsSheet(
     prefs: Prefs,
     hasLocation: Boolean,
     hasMediaAccess: Boolean,
+    isDefaultHome: Boolean,
+    canAutoOpen: Boolean,
     onRequestLocation: () -> Unit,
     onMediaAccess: () -> Unit,
     onSetDefaultHome: () -> Unit,
+    onAllowAutoOpen: () -> Unit,
     onClose: () -> Unit
 ) {
     val accent = Color(prefs.accent)
@@ -169,7 +172,19 @@ fun SettingsSheet(
                 prefs.audioOnlyWhileMoving, accent
             ) { prefs.updateAudioOnly(it) }
 
-            ActionRow("تعيين كواجهة رئيسية", "اختر هذا التطبيق ثم \"دائماً\"", accent, onSetDefaultHome)
+            ToggleRow(
+                "افتح الواجهة أول ما تشتغل السيارة",
+                "ترجع لها تلقائياً عند تشغيل الشاشة",
+                prefs.autoOpen, accent
+            ) { prefs.updateAutoOpen(it) }
+            if (prefs.autoOpen && !canAutoOpen) {
+                ActionRow("السماح بالفتح التلقائي", "فعّل \"الظهور فوق التطبيقات\" للانشر السيارة", accent, onAllowAutoOpen)
+            }
+            if (isDefaultHome) {
+                ActionRow("✓ هذي واجهتك الرئيسية", "اضغط لو تبي تغيّرها", C.Muted, onSetDefaultHome)
+            } else {
+                ActionRow("تعيين كواجهة رئيسية", "اختر لانشر السيارة ثم \"دائماً\"", accent, onSetDefaultHome)
+            }
             if (!hasLocation) ActionRow("السماح بالموقع", "للسرعة وأوقات الصلاة والطقس", accent, onRequestLocation)
             if (!hasMediaAccess) ActionRow("التحكم بالموسيقى", "فعّل لانشر السيارة في القائمة", accent, onMediaAccess)
         }

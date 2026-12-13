@@ -16,6 +16,13 @@ class Prefs(context: Context) {
         private set
     var audioOnlyWhileMoving by mutableStateOf(sp.getBoolean(KEY_AUDIO_ONLY, false))
         private set
+    var autoOpen by mutableStateOf(sp.getBoolean(KEY_AUTO_OPEN, true))
+        private set
+
+    fun updateAutoOpen(value: Boolean) {
+        autoOpen = value
+        sp.edit().putBoolean(KEY_AUTO_OPEN, value).apply()
+    }
 
     fun updateAccent(value: Int) {
         accent = value
@@ -36,6 +43,7 @@ class Prefs(context: Context) {
         private const val KEY_ACCENT = "accent"
         private const val KEY_ANIMATED = "animated"
         private const val KEY_AUDIO_ONLY = "audio_only"
+        private const val KEY_AUTO_OPEN = "auto_open" // same key AutoStart reads
 
         /** Amber, blue, green, red */
         val ACCENTS = listOf(
