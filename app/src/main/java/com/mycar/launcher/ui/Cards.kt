@@ -110,63 +110,6 @@ fun ClockCard(now: Long, next: NextPrayer, accent: Color, modifier: Modifier = M
     }
 }
 
-// ---------------- YouTube ----------------
-/** Shows the shared WebView. Moving it between the card and full screen keeps the video playing. */
-@Composable
-fun WebHost(webView: WebView, modifier: Modifier = Modifier) {
-    AndroidView(
-        factory = {
-            (webView.parent as? ViewGroup)?.removeView(webView)
-            webView
-        },
-        modifier = modifier
-    )
-}
-
-@Composable
-fun AudioOnlyOverlay(accent: Color) {
-    Box(Modifier.fillMaxSize().background(Color(0xF2101318)), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.Headphones, null, tint = accent, modifier = Modifier.size(36.dp))
-            Spacer(Modifier.height(6.dp))
-            Text("الصوت فقط أثناء القيادة", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text("ترجع الصورة إذا وقفت", fontSize = 12.sp, color = C.Muted)
-        }
-    }
-}
-
-@Composable
-fun YouTubeCard(
-    webView: WebView,
-    accent: Color,
-    expanded: Boolean,
-    audioOnly: Boolean,
-    onExpand: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier.glass().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Rounded.SmartDisplay, null, tint = accent, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("يوتيوب", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            RoundButton(Icons.Rounded.Fullscreen, "ملء الشاشة", 36.dp, Color(0x14FFFFFF), C.Sub, onExpand)
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color.Black)
-        ) {
-            if (!expanded) WebHost(webView, Modifier.fillMaxSize())
-            if (audioOnly) AudioOnlyOverlay(accent)
-        }
-    }
-}
-
 // ---------------- Music ----------------
 @Composable
 fun MusicCard(
@@ -177,6 +120,7 @@ fun MusicCard(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    onOpenSource: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val rowModifier = if (hasAccess) modifier else modifier.clickable(onClick = onEnable)
@@ -193,7 +137,7 @@ fun MusicCard(
         ) {
             Icon(Icons.Rounded.MusicNote, null, tint = accent)
         }
-        Column(Modifier.weight(1f)) {
+        Column(if (hasAccess) Modifier.weight(1f).clickable(onClick = onOpenSource) else Modifier.weight(1f)) {
             val title: String
             val subtitle: String
             if (!hasAccess) {

@@ -23,15 +23,15 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.mycar.launcher.data.LocationTracker
 import com.mycar.launcher.data.MediaHub
 import com.mycar.launcher.data.Prefs
-import com.mycar.launcher.data.createYouTubeWebView
 import com.mycar.launcher.data.openIntent
 import com.mycar.launcher.ui.HomeScreen
+import com.mycar.launcher.ui.YouTubePlayer
 
 class MainActivity : ComponentActivity() {
     private lateinit var prefs: Prefs
     private lateinit var tracker: LocationTracker
     private lateinit var media: MediaHub
-    private val webView by lazy { createYouTubeWebView(this) }
+    private val youtube by lazy { YouTubePlayer(this) }
 
     private var hasLocation by mutableStateOf(false)
     private var hasMediaAccess by mutableStateOf(false)
@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(
                     prefs = prefs,
                     media = media,
-                    webView = webView,
+                    youtube = youtube,
                     hasLocation = hasLocation,
                     hasMediaAccess = hasMediaAccess,
                     isDefaultHome = isDefaultHome,

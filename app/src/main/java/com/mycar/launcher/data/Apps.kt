@@ -1,12 +1,7 @@
 package com.mycar.launcher.data
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.webkit.WebResourceRequest
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -48,24 +43,4 @@ fun openIntent(context: Context, intent: Intent) {
     } catch (e: Exception) {
         Toast.makeText(context, "غير متاح على هذه الشاشة", Toast.LENGTH_SHORT).show()
     }
-}
-
-/** One WebView for YouTube, kept alive so the video doesn't restart. */
-@SuppressLint("SetJavaScriptEnabled")
-fun createYouTubeWebView(context: Context): WebView = WebView(context).apply {
-    settings.javaScriptEnabled = true
-    settings.domStorageEnabled = true
-    settings.mediaPlaybackRequiresUserGesture = false
-    settings.loadWithOverviewMode = true
-    settings.useWideViewPort = true
-    setBackgroundColor(android.graphics.Color.BLACK)
-    webViewClient = object : WebViewClient() {
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            val scheme = request.url.scheme ?: ""
-            // stay inside the box; ignore links that try to open other apps
-            return !(scheme == "http" || scheme == "https")
-        }
-    }
-    webChromeClient = WebChromeClient()
-    loadUrl("https://m.youtube.com")
 }

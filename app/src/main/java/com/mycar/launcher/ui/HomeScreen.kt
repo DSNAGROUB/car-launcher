@@ -2,7 +2,6 @@ package com.mycar.launcher.ui
 
 import android.content.Intent
 import android.provider.Settings
-import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +55,7 @@ private const val DEFAULT_LNG = 46.6753
 fun HomeScreen(
     prefs: Prefs,
     media: MediaHub,
-    webView: WebView,
+    youtube: YouTubePlayer,
     hasLocation: Boolean,
     hasMediaAccess: Boolean,
     isDefaultHome: Boolean,
@@ -106,6 +105,8 @@ fun HomeScreen(
         openIntent(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
+    val openYouTubeApp = { launchApp(context, "com.google.android.youtube") }
+
     BackHandler(enabled = showDrawer || showSettings || ytExpanded) {
         showDrawer = false
         showSettings = false
@@ -145,8 +146,9 @@ fun HomeScreen(
                     ) {
                         ClockCard(now, nextPrayer, accent, Modifier.fillMaxWidth())
                         YouTubeCard(
-                            webView, accent, ytExpanded, audioOnly,
+                            youtube, accent, ytExpanded, audioOnly,
                             onExpand = { ytExpanded = true },
+                            onOpenApp = openYouTubeApp,
                             modifier = Modifier.fillMaxWidth().weight(1f)
                         )
                         MusicCard(
@@ -154,7 +156,11 @@ fun HomeScreen(
                             hasAccess = hasMediaAccess,
                             accent = accent,
                             onEnable = openMediaSettings,
-                            onPlayPause = { media.playPause() },
+                            onPlayPause = {
+                                youtube.pauseVideos()
+                                media.playPause()
+                            },
+                            onOpenSource = { media.sourcePackage()?.let { launchApp(context, it) } },
                             onNext = { media.next() },
                             onPrevious = { media.previous() },
                             modifier = Modifier.fillMaxWidth()
@@ -186,7 +192,7 @@ fun HomeScreen(
             }
 
             if (ytExpanded) {
-                YouTubeFullscreen(webView, accent, audioOnly) { ytExpanded = false }
+                YouTubeFullscreen(youtube, accent, audioOnly, openYouTubeApp) { ytExpanded = false }
             }
             if (showDrawer) {
                 AppDrawer { showDrawer = false }

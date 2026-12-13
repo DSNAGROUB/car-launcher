@@ -2,11 +2,15 @@ package com.mycar.launcher.data
 
 import android.content.ComponentName
 import android.content.Context
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import android.service.notification.NotificationListenerService
+import android.view.KeyEvent
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -23,6 +27,8 @@ class MediaHub(private val context: Context) {
     private val component = ComponentName(context, MediaListenerService::class.java)
     private var controller: MediaController? = null
     private var listening = false
+    private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val handler = Handler(Looper.getMainLooper())
 
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
@@ -85,20 +91,48 @@ class MediaHub(private val context: Context) {
         )
     }
 
-    fun playPause() {
-        val c = controller ?: return
-        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) {
-            c.transportControls.pause()
+    /** Sends a hardware-style media key: Bluetooth players on head units obey these most reliably. */
+    private fun sendKey(code: Int) {
+        val down = KeyEvent(KeyEvent.ACTION_DOWN, code)
+        val up = KeyEvent(KeyEvent.ACTION_UP, code)
+        val c = controller
+        if (c != null) {
+            c.dispatchMediaButtonEvent(down)
+            c.dispatchMediaButtonEvent(up)
         } else {
-            c.transportControls.play()
+            audio.dispatchMediaKeyEvent(down)
+            audio.dispatchMediaKeyEvent(up)
         }
     }
 
+    private fun isPlaying(): Boolean = controller?.playbackState?.state == PlaybackState.STATE_PLAYING
+
+    fun playPause() {
+        val c = controller
+        if (c == null) {
+            sendKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            return
+        }
+        val wasPlaying = isPlaying()
+        if (wasPlaying) c.transportControls.pause() else c.transportControls.play()
+        // some Bluetooth players ignore transport controls: if nothing changed, press the media key
+        handler.postDelayed({
+            if (isPlaying() == wasPlaying) {
+                sendKey(if (wasPlaying) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY)
+            }
+        }, 800L)
+    }
+
     fun next() {
-        controller?.transportControls?.skipToNext()
+        val c = controller
+        if (c != null) c.transportControls.skipToNext() else sendKey(KeyEvent.KEYCODE_MEDIA_NEXT)
     }
 
     fun previous() {
-        controller?.transportControls?.skipToPrevious()
+        val c = controller
+        if (c != null) c.transportControls.skipToPrevious() else sendKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
     }
+
+    /** Package of the app that is playing (for opening it), or null. */
+    fun sourcePackage(): String? = controller?.packageName
 }

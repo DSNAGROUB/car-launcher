@@ -57,17 +57,6 @@ private fun Modifier.consumeTaps(): Modifier =
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
 
 @Composable
-fun YouTubeFullscreen(webView: WebView, accent: Color, audioOnly: Boolean, onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black).consumeTaps()) {
-        WebHost(webView, Modifier.fillMaxSize())
-        if (audioOnly) AudioOnlyOverlay(accent)
-        Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-            RoundButton(Icons.Rounded.FullscreenExit, "تصغير", 52.dp, Color(0xB3000000), Color.White, onClose)
-        }
-    }
-}
-
-@Composable
 fun AppDrawer(onClose: () -> Unit) {
     val context = LocalContext.current
     val apps by produceState(initialValue = emptyList<AppEntry>()) {
