@@ -160,6 +160,31 @@ fun SettingsSheet(
                 }
             }
 
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("شكل الواجهة", fontSize = 15.sp, color = C.Sub)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(Prefs.LAYOUT_FULL to "كاملة مع العداد", Prefs.LAYOUT_MINIMAL to "أسود فخم").forEach { (id, label) ->
+                        val on = prefs.layout == id
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (on) accent else Color(0x0FFFFFFF))
+                                .clickable { prefs.updateLayout(id) }
+                                .padding(vertical = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) C.Ink else C.Text)
+                        }
+                    }
+                }
+            }
+            if (prefs.layout == Prefs.LAYOUT_MINIMAL) {
+                ToggleRow("أيقونات بالأبيض والأسود", "تعطي الشاشة السوداء شكل أفخم", prefs.monoIcons, accent) {
+                    prefs.updateMonoIcons(it)
+                }
+            }
+
             ToggleRow("خلفية متحركة", "أطفئها إذا حسيت الشاشة ثقيلة", prefs.animated, accent) {
                 prefs.updateAnimated(it)
             }

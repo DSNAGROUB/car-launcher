@@ -26,6 +26,23 @@ fun loadApps(context: Context): List<AppEntry> {
         .sortedBy { it.label.lowercase() }
 }
 
+/** One app's name and icon, or null if it isn't installed. */
+fun loadApp(context: Context, pkg: String): AppEntry? = try {
+    val pm = context.packageManager
+    if (pm.getLaunchIntentForPackage(pkg) == null) {
+        null
+    } else {
+        val info = pm.getApplicationInfo(pkg, 0)
+        AppEntry(
+            label = pm.getApplicationLabel(info).toString(),
+            pkg = pkg,
+            icon = pm.getApplicationIcon(pkg).toBitmap(128, 128).asImageBitmap()
+        )
+    }
+} catch (e: Exception) {
+    null
+}
+
 /** Opens an app by package name. Shows a message if it isn't installed. */
 fun launchApp(context: Context, pkg: String) {
     val intent = context.packageManager.getLaunchIntentForPackage(pkg)

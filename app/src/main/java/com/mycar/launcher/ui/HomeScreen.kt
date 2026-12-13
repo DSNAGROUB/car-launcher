@@ -104,6 +104,7 @@ fun HomeScreen(
 
     var mode by remember { mutableStateOf("عادي") }
     var showDrawer by remember { mutableStateOf(false) }
+    var pickingPin by remember { mutableStateOf(false) }
     var choosingSource by remember { mutableStateOf<MusicSource?>(null) }
     var sourceApps by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
     var sourcesVersion by remember { mutableStateOf(0) }
@@ -126,8 +127,9 @@ fun HomeScreen(
 
     val openYouTubeApp = { launchApp(context, "com.google.android.youtube") }
 
-    BackHandler(enabled = showDrawer || showSettings || ytExpanded || choosingSource != null) {
+    BackHandler(enabled = showDrawer || showSettings || ytExpanded || choosingSource != null || pickingPin) {
         choosingSource = null
+        pickingPin = false
         showDrawer = false
         showSettings = false
         ytExpanded = false
@@ -149,6 +151,25 @@ fun HomeScreen(
         LocalContentColor provides C.Text
     ) {
         Box(Modifier.fillMaxSize()) {
+          if (prefs.layout == Prefs.LAYOUT_MINIMAL) {
+            MinimalHome(
+                prefs = prefs,
+                now = now,
+                nextPrayer = nextPrayer,
+                weather = weather,
+                nowPlaying = nowPlaying,
+                accent = accent,
+                onPlayPause = {
+                    youtube.pauseVideos()
+                    media.playPause()
+                },
+                onNext = { media.next() },
+                onPrevious = { media.previous() },
+                onAddApp = { pickingPin = true },
+                onOpenDrawer = { showDrawer = true },
+                onOpenSettings = { showSettings = true }
+            )
+          } else {
             AnimatedBackground(accent, prefs.animated)
 
             Column(
@@ -218,12 +239,21 @@ fun HomeScreen(
                 }
                 Dock(dock, accent, Modifier.fillMaxWidth())
             }
+          }
 
             if (ytExpanded) {
                 YouTubeFullscreen(youtube, accent, audioOnly, openYouTubeApp) { ytExpanded = false }
             }
             if (showDrawer) {
                 AppDrawer { showDrawer = false }
+            }
+            if (pickingPin) {
+                AppDrawer(
+                    title = "أضف تطبيق للشاشة السوداء",
+                    subtitle = "اختر التطبيق اللي تبيه يظهر كأيقونة",
+                    onPick = { pkg -> prefs.updatePinned(prefs.pinned + pkg) },
+                    onClose = { pickingPin = false }
+                )
             }
             choosingSource?.let { source ->
                 AppDrawer(
